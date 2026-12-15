@@ -1,5 +1,6 @@
 from collections.abc import AsyncGenerator
 
+from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import (
     AsyncSession,
     async_sessionmaker,
@@ -10,10 +11,18 @@ from fintrack.core.config import get_settings
 
 settings = get_settings()
 
+_raw_url = make_url(str(settings.database_url))
+_clean_url = _raw_url.set(drivername="postgresql+asyncpg", query={})
+
+_connect_args: dict[str, object] = {}
+if _raw_url.query.get("ssl") or _raw_url.query.get("sslmode"):
+    _connect_args["ssl"] = "require"
+
 engine = create_async_engine(
-    str(settings.database_url),
+    str(_clean_url),
     pool_pre_ping=True,
     echo=False,
+    connect_args=_connect_args,
 )
 
 AsyncSessionLocal = async_sessionmaker(
