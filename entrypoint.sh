@@ -4,5 +4,5 @@ set -e
 echo "Running database migrations..."
 alembic upgrade head
 
-echo "Starting API..."
-exec uvicorn fintrack.main:app --host 0.0.0.0 --port 8000
+echo "Starting API on port ${PORT:-8000}..."
+exec uvicorn fintrack.main:app --host 0.0.0.0 --port ${PORT:-8000}
