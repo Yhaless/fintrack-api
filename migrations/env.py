@@ -6,7 +6,9 @@ from sqlalchemy import pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
+from fintrack.accounts.models import Account  # noqa: F401
 from fintrack.auth.models import RefreshToken  # noqa: F401
+from fintrack.categories.models import Category  # noqa: F401
 from fintrack.core.config import get_settings
 from fintrack.shared.models import Base
 from fintrack.users.models import User  # noqa: F401
