@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field
 T = TypeVar("T")
 
 
-class Page(BaseModel, Generic[T]):
+class Page(BaseModel, Generic[T]):  # noqa: UP046
     items: list[T]
     total: int
     limit: int

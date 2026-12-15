@@ -1,14 +1,14 @@
 import uuid
-from enum import Enum
+from enum import StrEnum
 
-from sqlalchemy import ForeignKey, Index, String, text
 from sqlalchemy import Enum as SAEnum
+from sqlalchemy import ForeignKey, Index, String, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from fintrack.shared.models import Base, TimestampMixin, UUIDMixin
 
 
-class CategoryType(str, Enum):
+class CategoryType(StrEnum):
     INCOME = "income"
     EXPENSE = "expense"
 

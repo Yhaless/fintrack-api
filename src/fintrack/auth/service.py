@@ -4,6 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from fintrack.auth.repository import RefreshTokenRepository
 from fintrack.auth.schemas import TokenPair
+from fintrack.categories.service import CategoryService
 from fintrack.core.exceptions import ConflictError, UnauthorizedError
 from fintrack.core.security import (
     create_access_token,
@@ -28,7 +29,9 @@ class AuthService:
         if await self.users.get_by_email(normalized):
             raise ConflictError("Email already registered")
         hashed = hash_password(password)
-        return await self.users.create(email=normalized, hashed_password=hashed)
+        user = await self.users.create(email=normalized, hashed_password=hashed)
+        await CategoryService(self.session).create_defaults(user.id)
+        return user
 
     async def login(self, email: str, password: str) -> TokenPair:
         normalized = email.strip().lower()

@@ -1,6 +1,8 @@
 from fastapi import FastAPI
 
+from fintrack.accounts.router import router as accounts_router
 from fintrack.auth.router import router as auth_router
+from fintrack.categories.router import router as categories_router
 from fintrack.core.config import get_settings
 from fintrack.core.exceptions import register_exception_handlers
 from fintrack.health.router import router as health_router
@@ -19,3 +21,5 @@ register_exception_handlers(app)
 app.include_router(health_router)
 app.include_router(auth_router)
 app.include_router(users_router)
+app.include_router(accounts_router)
+app.include_router(categories_router)

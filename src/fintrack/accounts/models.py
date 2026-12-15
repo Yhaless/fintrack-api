@@ -1,5 +1,5 @@
 import uuid
-from enum import Enum
+from enum import StrEnum
 
 from sqlalchemy import Boolean, ForeignKey, Index, String, text
 from sqlalchemy import Enum as SAEnum
@@ -8,7 +8,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from fintrack.shared.models import Base, TimestampMixin, UUIDMixin
 
 
-class AccountType(str, Enum):
+class AccountType(StrEnum):
     CHECKING = "checking"
     SAVINGS = "savings"
     WALLET = "wallet"
