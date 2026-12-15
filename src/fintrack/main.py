@@ -6,6 +6,7 @@ from fintrack.categories.router import router as categories_router
 from fintrack.core.config import get_settings
 from fintrack.core.exceptions import register_exception_handlers
 from fintrack.health.router import router as health_router
+from fintrack.transactions.router import router as transactions_router
 from fintrack.users.router import router as users_router
 
 settings = get_settings()
@@ -23,3 +24,4 @@ app.include_router(auth_router)
 app.include_router(users_router)
 app.include_router(accounts_router)
 app.include_router(categories_router)
+app.include_router(transactions_router)

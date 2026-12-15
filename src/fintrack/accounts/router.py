@@ -4,7 +4,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from fintrack.accounts.schemas import AccountCreate, AccountRead, AccountUpdate
+from fintrack.accounts.schemas import AccountCreate, AccountRead, AccountUpdate, BalanceRead
 from fintrack.accounts.service import AccountService
 from fintrack.core.database import get_session
 from fintrack.shared.dependencies import CurrentUser
@@ -76,3 +76,13 @@ async def delete_account(
     service: AccountServiceDep,
 ) -> None:
     await service.delete(user, account_id)
+
+
+@router.get("/{account_id}/balance", response_model=BalanceRead)
+async def get_account_balance(
+    account_id: UUID,
+    user: CurrentUser,
+    service: AccountServiceDep,
+) -> BalanceRead:
+    balance = await service.get_balance(user, account_id)
+    return BalanceRead(account_id=account_id, balance=balance)

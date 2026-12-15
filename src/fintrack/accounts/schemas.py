@@ -4,6 +4,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from fintrack.accounts.models import AccountType
+from fintrack.shared.money import MoneyStr
 
 
 class AccountCreate(BaseModel):
@@ -44,3 +45,8 @@ class AccountRead(BaseModel):
     is_archived: bool
     created_at: datetime
     updated_at: datetime
+
+
+class BalanceRead(BaseModel):
+    account_id: UUID
+    balance: MoneyStr

@@ -15,8 +15,8 @@ async def _clean_db() -> AsyncIterator[None]:
     async with engine.begin() as conn:
         await conn.execute(
             text(
-                "TRUNCATE TABLE refresh_tokens, accounts, categories, users "
-                "RESTART IDENTITY CASCADE"
+                "TRUNCATE TABLE refresh_tokens, transactions, transfers, "
+                "accounts, categories, users RESTART IDENTITY CASCADE"
             )
         )
     yield

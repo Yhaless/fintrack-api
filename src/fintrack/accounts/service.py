@@ -1,3 +1,4 @@
+from decimal import Decimal
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -6,6 +7,7 @@ from fintrack.accounts.models import Account
 from fintrack.accounts.repository import AccountRepository
 from fintrack.accounts.schemas import AccountCreate, AccountUpdate
 from fintrack.core.exceptions import ConflictError, NotFoundError
+from fintrack.transactions.repository import TransactionRepository
 from fintrack.users.models import User
 
 
@@ -13,6 +15,7 @@ class AccountService:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
         self.repo = AccountRepository(session)
+        self.transactions = TransactionRepository(session)
 
     async def create(self, user: User, data: AccountCreate) -> Account:
         if await self.repo.exists_by_name(user.id, data.name):
@@ -44,6 +47,10 @@ class AccountService:
 
     async def delete(self, user: User, account_id: UUID) -> None:
         account = await self.get(user, account_id)
-        # RN10 (bloqueio de delete com lançamentos) entra no Marco 4, quando
-        # a tabela transactions existir e a FK usar ON DELETE RESTRICT.
+        if await self.transactions.exists_for_account(account.id):
+            raise ConflictError("Account has transactions; archive it instead of deleting")
         await self.repo.delete(account)
+
+    async def get_balance(self, user: User, account_id: UUID) -> Decimal:
+        account = await self.get(user, account_id)
+        return await self.transactions.balance_for_account(account.id)

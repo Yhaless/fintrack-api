@@ -11,6 +11,7 @@ from fintrack.auth.models import RefreshToken  # noqa: F401
 from fintrack.categories.models import Category  # noqa: F401
 from fintrack.core.config import get_settings
 from fintrack.shared.models import Base
+from fintrack.transactions.models import Transaction, Transfer  # noqa: F401
 from fintrack.users.models import User  # noqa: F401
 
 config = context.config
