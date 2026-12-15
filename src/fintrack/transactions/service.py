@@ -76,7 +76,7 @@ class TransactionService:
         limit: int,
         offset: int,
     ) -> tuple[list[Transaction], int]:
-        return await self.repo.list(
+        return await self.repo.list_paged(
             user.id,
             account_id=account_id,
             category_id=category_id,

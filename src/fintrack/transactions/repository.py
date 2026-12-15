@@ -5,6 +5,7 @@ from decimal import Decimal
 from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from fintrack.categories.models import Category, CategoryType
 from fintrack.transactions.models import (
     Transaction,
     TransactionType,
@@ -52,7 +53,7 @@ class TransactionRepository:
         await self.session.refresh(tx)
         return tx
 
-    async def list(
+    async def list_paged(
         self,
         user_id: uuid.UUID,
         *,
@@ -131,6 +132,61 @@ class TransactionRepository:
             select(Transaction.id).where(Transaction.account_id == account_id).limit(1)
         )
         return result.scalar_one_or_none() is not None
+
+    async def sum_expense_for_category(
+        self,
+        user_id: uuid.UUID,
+        category_id: uuid.UUID,
+        start: datetime,
+        end: datetime,
+    ) -> Decimal:
+        result = await self.session.execute(
+            select(func.coalesce(func.sum(Transaction.amount), 0)).where(
+                Transaction.user_id == user_id,
+                Transaction.category_id == category_id,
+                Transaction.type == TransactionType.EXPENSE,
+                Transaction.occurred_at >= start,
+                Transaction.occurred_at < end,
+            )
+        )
+        return result.scalar_one()
+
+    async def sum_by_type(
+        self, user_id: uuid.UUID, start: datetime, end: datetime
+    ) -> dict[TransactionType, Decimal]:
+        result = await self.session.execute(
+            select(Transaction.type, func.coalesce(func.sum(Transaction.amount), 0))
+            .where(
+                Transaction.user_id == user_id,
+                Transaction.occurred_at >= start,
+                Transaction.occurred_at < end,
+                Transaction.transfer_id.is_(None),
+            )
+            .group_by(Transaction.type)
+        )
+        return {row[0]: row[1] for row in result.all()}
+
+    async def sum_by_category(
+        self, user_id: uuid.UUID, start: datetime, end: datetime
+    ) -> list[tuple[uuid.UUID, str, CategoryType, Decimal]]:
+        result = await self.session.execute(
+            select(
+                Category.id,
+                Category.name,
+                Category.type,
+                func.coalesce(func.sum(Transaction.amount), 0),
+            )
+            .join(Transaction, Transaction.category_id == Category.id)
+            .where(
+                Transaction.user_id == user_id,
+                Transaction.occurred_at >= start,
+                Transaction.occurred_at < end,
+                Transaction.transfer_id.is_(None),
+            )
+            .group_by(Category.id, Category.name, Category.type)
+            .order_by(func.coalesce(func.sum(Transaction.amount), 0).desc())
+        )
+        return [(r[0], r[1], r[2], r[3]) for r in result.all()]
 
 
 class TransferRepository:
