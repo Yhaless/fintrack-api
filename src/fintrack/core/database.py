@@ -12,14 +12,20 @@ from fintrack.core.config import get_settings
 settings = get_settings()
 
 _raw_url = make_url(str(settings.database_url))
-_clean_url = _raw_url.set(drivername="postgresql+asyncpg", query={})
 
-_connect_args: dict[str, object] = {}
-if _raw_url.query.get("ssl") or _raw_url.query.get("sslmode"):
-    _connect_args["ssl"] = "require"
+_has_problematic_params = bool(
+    _raw_url.query.get("channel_binding") or _raw_url.query.get("sslmode")
+)
+
+if _has_problematic_params:
+    _engine_url = str(_raw_url.set(drivername="postgresql+asyncpg", query={}))
+    _connect_args: dict[str, object] = {"ssl": "require"}
+else:
+    _engine_url = str(settings.database_url)
+    _connect_args = {}
 
 engine = create_async_engine(
-    str(_clean_url),
+    _engine_url,
     pool_pre_ping=True,
     echo=False,
     connect_args=_connect_args,
