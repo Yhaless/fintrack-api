@@ -2,6 +2,13 @@
 
 API de financas pessoais multiusuario. Registra contas, lancamentos, transferencias atomicas, orcamentos mensais e devolve saldos e relatorios com agregacao SQL.
 
+## Demo
+
+- **API**: https://fintrack-api-0kaw.onrender.com
+- **Swagger**: https://fintrack-api-0kaw.onrender.com/docs
+
+> Hospedado no plano gratuito do Render. A primeira requisição após 15 min de inatividade pode levar 30-50s (cold start). Isso é normal.
+
 ## Stack
 
 - Python 3.13, FastAPI, SQLAlchemy 2.0 (async), PostgreSQL 16, Alembic
