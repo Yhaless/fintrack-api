@@ -83,6 +83,15 @@ Para operacoes de multipla escrita (transferencias), os repositorios so fazem fl
 
 Teste de atomicidade em tests/test_transfers.py::test_transfer_atomicity_on_failure simula uma falha no meio (monkeypatch em TransactionRepository.create para explodir na segunda chamada) e confirma que nenhuma perna nem a transferencia foi gravada.
 
+## Rate limiting
+
+`/auth/login` e `/auth/register` são limitados a **5 requisições por minuto por IP** via [`slowapi`](https://slowapi.readthedocs.io/) (wrapper do `limits`). A 6ª tentativa retorna `429` com `{"error": {"code": "rate_limited", "detail": "..."}}`.
+
+- O limiter usa `get_client_ip()` que respeita `X-Forwarded-For` — necessário para funcionar atrás de proxy (Render, etc.).
+- Em desenvolvimento/testes, o storage é memória local (`limits.storage.MemoryStorage`). Em produção com múltiplas instâncias, precisaria de um backend distribuído (Redis).
+- O estado é resetado entre testes via `conftest.py` para isolar os casos de rate limit da suíte principal.
+- `/auth/refresh` e `/auth/logout` **não** são limitados: `/refresh` já exige token opaco de alta entropia; `/logout` só revoga.
+
 ## Por que nao Clean Architecture completa
 
 Clean/Hexagonal separaria entidade de dominio de modelo ORM, introduziria portas e adaptadores, casos de uso. Para um dominio pequeno como finanças pessoais, isso dobra o numero de classes sem ganho proporcional. A opcao por camadas simples + excecoes de dominio da 90% do beneficio com 30% do codigo.

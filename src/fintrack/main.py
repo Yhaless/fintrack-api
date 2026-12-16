@@ -1,4 +1,6 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+from slowapi.errors import RateLimitExceeded
 
 from fintrack.accounts.router import router as accounts_router
 from fintrack.auth.router import router as auth_router
@@ -6,6 +8,7 @@ from fintrack.budgets.router import router as budgets_router
 from fintrack.categories.router import router as categories_router
 from fintrack.core.config import get_settings
 from fintrack.core.exceptions import register_exception_handlers
+from fintrack.core.rate_limit import limiter
 from fintrack.health.router import router as health_router
 from fintrack.reports.router import router as reports_router
 from fintrack.transactions.router import router as transactions_router
@@ -19,7 +22,23 @@ app = FastAPI(
     description="API de finanças pessoais multiusuário",
 )
 
+app.state.limiter = limiter
+
 register_exception_handlers(app)
+
+
+@app.exception_handler(RateLimitExceeded)
+async def rate_limit_handler(request: Request, exc: RateLimitExceeded) -> JSONResponse:
+    return JSONResponse(
+        status_code=429,
+        content={
+            "error": {
+                "code": "rate_limited",
+                "detail": str(exc.detail),
+            }
+        },
+    )
+
 
 app.include_router(health_router)
 app.include_router(auth_router)

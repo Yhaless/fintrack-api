@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from fintrack.auth.schemas import (
@@ -12,6 +12,7 @@ from fintrack.auth.schemas import (
 )
 from fintrack.auth.service import AuthService
 from fintrack.core.database import get_session
+from fintrack.core.rate_limit import limiter
 from fintrack.users.schemas import UserRead
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -27,13 +28,23 @@ AuthServiceDep = Annotated[AuthService, Depends(get_auth_service)]
 
 
 @router.post("/register", response_model=UserRead, status_code=status.HTTP_201_CREATED)
-async def register(payload: RegisterRequest, service: AuthServiceDep) -> UserRead:
+@limiter.limit("5/minute")
+async def register(
+    payload: RegisterRequest,
+    request: Request,
+    service: AuthServiceDep,
+) -> UserRead:
     user = await service.register(payload.email, payload.password)
     return UserRead.model_validate(user)
 
 
 @router.post("/login", response_model=TokenPair)
-async def login(payload: LoginRequest, service: AuthServiceDep) -> TokenPair:
+@limiter.limit("5/minute")
+async def login(
+    payload: LoginRequest,
+    request: Request,
+    service: AuthServiceDep,
+) -> TokenPair:
     return await service.login(payload.email, payload.password)
 
 

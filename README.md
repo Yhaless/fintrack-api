@@ -17,6 +17,7 @@ API de financas pessoais multiusuario. Registra contas, lancamentos, transferenc
 - Pytest + HTTPX contra Postgres real em container
 - Ruff, mypy, pre-commit
 - Docker, GitHub Actions
+- **Ruff**, **mypy**, **pre-commit**, **slowapi** (rate limiting)
 
 ## Como rodar
 
@@ -144,6 +145,13 @@ A API fica em http://127.0.0.1:8000, Swagger em http://127.0.0.1:8000/docs.
 - RN11: nome de conta e categoria e unico por usuario, case-insensitive.
 - RN12: um orcamento por categoria por mes.
 
+## Segurança
+
+- Senhas com **Argon2id** (`pwdlib`).
+- JWT de acesso curto (15 min) + refresh token opaco rotativo guardado como SHA-256.
+- **Rate limiting**: `/auth/login` e `/auth/register` limitados a **5 tentativas/minuto por IP** (`slowapi`). A 6ª tentativa retorna `429` com `{"error": {"code": "rate_limited", ...}}`.
+- Isolamento por usuário em todas as rotas (`user_id` sempre filtrado no repositório).
+
 ## Arquitetura
 
 Monolito modular em tres camadas, organizado por dominio:
@@ -188,3 +196,4 @@ Excecoes de dominio viram respostas HTTP em handlers globais. Detalhes em docs/a
 - Sem coluna balance materializada. Saldo e calculado por agregacao a cada consulta - suficiente ate centenas de milhares de lancamentos por usuario.
 - Sem rate limiting em /auth/login e /auth/register.
 - Sem export CSV, sem lancamentos recorrentes, sem login social.
+- O rate limiter usa **memória local** (não Redis), então não compartilha estado entre instâncias. Em produção com múltiplas instâncias, seria necessário um backend distribuído.

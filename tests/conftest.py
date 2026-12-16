@@ -7,7 +7,17 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy import text
 
 from fintrack.core.database import engine
+from fintrack.core.rate_limit import limiter
 from fintrack.main import app
+
+
+def _reset_limiter() -> None:
+    """Clear in-memory rate limiter storage between tests."""
+    try:
+        limiter._storage.storage.clear()
+        limiter._storage.expirations.clear()
+    except (AttributeError, Exception):
+        pass
 
 
 @pytest.fixture(autouse=True)
@@ -19,6 +29,12 @@ async def _clean_db() -> AsyncIterator[None]:
                 "accounts, categories, users RESTART IDENTITY CASCADE"
             )
         )
+    yield
+
+
+@pytest.fixture(autouse=True)
+async def _reset_rate_limit() -> AsyncIterator[None]:
+    _reset_limiter()
     yield
 
 
