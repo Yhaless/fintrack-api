@@ -12,8 +12,15 @@ router = APIRouter(tags=["health"])
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
 
 
+@router.get("/health/live")
+async def health_live() -> dict[str, str]:
+    """Liveness probe: process is up. Does not touch the database."""
+    return {"status": "ok"}
+
+
 @router.get("/health")
 async def health(session: SessionDep) -> dict[str, str]:
+    """Readiness probe: process is up and database is reachable."""
     try:
         await session.execute(text("SELECT 1"))
     except SQLAlchemyError as exc:
