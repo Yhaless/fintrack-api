@@ -27,13 +27,11 @@ def get_url() -> tuple[str, dict[str, object]]:
     """Return cleaned URL and connect_args for asyncpg."""
     raw = make_url(str(get_settings().database_url))
 
-    has_problematic = bool(
-        raw.query.get("channel_binding") or raw.query.get("sslmode")
-    )
+    has_problematic = bool(raw.query.get("channel_binding") or raw.query.get("sslmode"))
 
     if has_problematic:
         cleaned = raw.set(drivername="postgresql+asyncpg", query={})
-        return str(cleaned), {"ssl": "require"}
+        return cleaned.render_as_string(hide_password=False), {"ssl": "require"}
 
     return str(get_settings().database_url), {}
 
