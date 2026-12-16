@@ -18,10 +18,10 @@ _has_problematic_params = bool(
 )
 
 if _has_problematic_params:
-    _engine_url = str(_raw_url.set(drivername="postgresql+asyncpg", query={}))
+    _engine_url = _raw_url.set(drivername="postgresql+asyncpg", query={})
     _connect_args: dict[str, object] = {"ssl": "require"}
 else:
-    _engine_url = str(settings.database_url)
+    _engine_url = _raw_url
     _connect_args = {}
 
 engine = create_async_engine(
