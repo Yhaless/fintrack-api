@@ -18,6 +18,7 @@ API de financas pessoais multiusuario. Registra contas, lancamentos, transferenc
 - Ruff, mypy, pre-commit
 - Docker, GitHub Actions
 - **Ruff**, **mypy**, **pre-commit**, **slowapi** (rate limiting)
+- **pre-commit** (ruff + mypy antes de cada commit)
 
 ## Como rodar
 
@@ -42,6 +43,18 @@ A API fica em http://127.0.0.1:8000, Swagger em http://127.0.0.1:8000/docs.
     uv sync
     uv run alembic upgrade head
     uv run uvicorn fintrack.main:app --reload
+
+    ### Popular dados de demonstração
+
+    uv run python scripts/seed.py
+
+Cria o usuário `demo@fintrack.dev` (senha `demo12345`) com 3 contas, 6 lançamentos, 1 transferência e 3 orçamentos no mês corrente. O script é idempotente: rodar de novo não duplica dados. Útil para quem abre o Swagger do deploy e quer ver o app com dados reais.
+
+### Ativar hooks de pré-commit
+
+    uv run pre-commit install
+
+A partir daí, `git commit` roda `ruff check`, `ruff format` e `mypy src` automaticamente. Para pular em emergência: `git commit --no-verify`.
 
 ### Rodar os testes
 
@@ -186,6 +199,7 @@ Excecoes de dominio viram respostas HTTP em handlers globais. Detalhes em docs/a
       budgets/          orcamentos + consumo
       reports/          relatorio mensal
       health/           /health
+      scripts/            seed.py (dados de demonstração)
 
     migrations/         Alembic
     tests/              Pytest + HTTPX contra Postgres real

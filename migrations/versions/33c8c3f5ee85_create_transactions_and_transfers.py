@@ -5,17 +5,14 @@ Revises: c5bfe8c32efb
 Create Date: 2026-12-15 15:43:16.863150
 
 """
-from typing import Sequence, Union
 
-from alembic import op
-import sqlalchemy as sa
-
+from collections.abc import Sequence
 
 # revision identifiers, used by Alembic.
-revision: str = '33c8c3f5ee85'
-down_revision: Union[str, Sequence[str], None] = 'c5bfe8c32efb'
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+revision: str = "33c8c3f5ee85"
+down_revision: str | Sequence[str] | None = "c5bfe8c32efb"
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
