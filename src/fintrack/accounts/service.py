@@ -53,4 +53,4 @@ class AccountService:
 
     async def get_balance(self, user: User, account_id: UUID) -> Decimal:
         account = await self.get(user, account_id)
-        return await self.transactions.balance_for_account(account.id)
+        return account.balance

@@ -170,6 +170,7 @@ Excecoes de dominio viram respostas HTTP em handlers globais. Detalhes em docs/a
 - ADR-002: JWT curto + refresh rotativo (docs/adr/002-jwt-and-refresh-rotation.md)
 - ADR-003: Camadas router/service/repository (docs/adr/003-layered-architecture.md)
 - ADR-004: SQLAlchemy assincrono (docs/adr/004-async-sqlalchemy.md)
+- [ADR-005: Saldo materializado com `SELECT ... FOR UPDATE`](docs/adr/005-materialized-balance-with-for-update.md)
 
 ## Estrutura de pastas
 
@@ -193,7 +194,7 @@ Excecoes de dominio viram respostas HTTP em handlers globais. Detalhes em docs/a
 ## Limitacoes conhecidas
 
 - O deploy gratuito adormece a aplicacao apos inatividade; a primeira requisicao pode levar 30-60s.
-- Sem coluna balance materializada. Saldo e calculado por agregacao a cada consulta - suficiente ate centenas de milhares de lancamentos por usuario.
+- O saldo por conta é **materializado** na coluna `accounts.balance`, atualizado a cada lançamento/transferência sob `SELECT ... FOR UPDATE`. O `GET /accounts/{id}/balance` é O(1).
 - Sem rate limiting em /auth/login e /auth/register.
 - Sem export CSV, sem lancamentos recorrentes, sem login social.
 - O rate limiter usa **memória local** (não Redis), então não compartilha estado entre instâncias. Em produção com múltiplas instâncias, seria necessário um backend distribuído.

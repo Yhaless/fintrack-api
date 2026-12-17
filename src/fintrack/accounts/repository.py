@@ -19,6 +19,36 @@ class AccountRepository:
         )
         return result.scalar_one_or_none()
 
+    async def get_by_id_for_update(
+        self, user_id: uuid.UUID, account_id: uuid.UUID
+    ) -> Account | None:
+        """SELECT ... FOR UPDATE on the account row. Must be inside a transaction."""
+        result = await self.session.execute(
+            select(Account)
+            .where(Account.id == account_id, Account.user_id == user_id)
+            .with_for_update()
+        )
+        return result.scalar_one_or_none()
+
+    async def lock_two_accounts(
+        self, user_id: uuid.UUID, id_a: uuid.UUID, id_b: uuid.UUID
+    ) -> dict[uuid.UUID, Account]:
+        """Lock two accounts in deterministic id order to avoid deadlocks."""
+        first, second = sorted([id_a, id_b])
+        locked: dict[uuid.UUID, Account] = {}
+
+        for account_id in (first, second):
+            result = await self.session.execute(
+                select(Account)
+                .where(Account.id == account_id, Account.user_id == user_id)
+                .with_for_update()
+            )
+            account = result.scalar_one_or_none()
+            if account is not None:
+                locked[account.id] = account
+
+        return locked
+
     async def exists_by_name(
         self,
         user_id: uuid.UUID,

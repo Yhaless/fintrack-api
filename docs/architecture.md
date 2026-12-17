@@ -83,6 +83,16 @@ Para operacoes de multipla escrita (transferencias), os repositorios so fazem fl
 
 Teste de atomicidade em tests/test_transfers.py::test_transfer_atomicity_on_failure simula uma falha no meio (monkeypatch em TransactionRepository.create para explodir na segunda chamada) e confirma que nenhuma perna nem a transferencia foi gravada.
 
+## Saldo materializado
+
+O saldo é mantido na coluna `accounts.balance`. Toda escrita em `transactions` (create/delete) e toda transferência (create/delete) atualizam a coluna **na mesma transação de banco** que a escrita, sob `SELECT ... FOR UPDATE`:
+
+- `TransactionService` trava a conta com `get_by_id_for_update` antes de calcular o delta
+- `TransferService` trava as duas com `lock_two_accounts` (em ordem crescente de UUID) → sem deadlock
+- O delta é aplicado no objeto ORM (`account.balance = account.balance + delta`) e o `flush` emite o `UPDATE`
+
+O `GET /accounts/{id}/balance` lê a coluna (O(1)). A agregação SQL ainda existe em `TransactionRepository.balance_for_account` para o teste de consistência, mas não é usada em produção. Ver ADR-005.
+
 ## Rate limiting
 
 `/auth/login` e `/auth/register` são limitados a **5 requisições por minuto por IP** via [`slowapi`](https://slowapi.readthedocs.io/) (wrapper do `limits`). A 6ª tentativa retorna `429` com `{"error": {"code": "rate_limited", "detail": "..."}}`.

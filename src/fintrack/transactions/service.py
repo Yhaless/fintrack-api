@@ -1,4 +1,5 @@
 from datetime import UTC, datetime
+from decimal import Decimal
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -27,6 +28,10 @@ from fintrack.transactions.schemas import (
 from fintrack.users.models import User
 
 
+def _signed_delta(tx_type: TransactionType, amount: Decimal) -> Decimal:
+    return amount if tx_type == TransactionType.INCOME else -amount
+
+
 class TransactionService:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
@@ -35,7 +40,7 @@ class TransactionService:
         self.categories = CategoryRepository(session)
 
     async def create(self, user: User, data: TransactionCreate) -> Transaction:
-        account = await self.accounts.get_by_id(user.id, data.account_id)
+        account = await self.accounts.get_by_id_for_update(user.id, data.account_id)
         if account is None:
             raise NotFoundError("Account not found")
         if account.is_archived:
@@ -48,7 +53,7 @@ class TransactionService:
             raise ValidationError("Category type does not match transaction type")
 
         occurred_at = data.occurred_at or datetime.now(UTC)
-        return await self.repo.create(
+        tx = await self.repo.create(
             user_id=user.id,
             account_id=account.id,
             category_id=category.id,
@@ -57,6 +62,10 @@ class TransactionService:
             description=data.description,
             occurred_at=occurred_at,
         )
+
+        account.balance = account.balance + _signed_delta(data.type, data.amount)
+        await self.session.flush()
+        return tx
 
     async def get(self, user: User, transaction_id: UUID) -> Transaction:
         tx = await self.repo.get_by_id(user.id, transaction_id)
@@ -111,7 +120,13 @@ class TransactionService:
         tx = await self.get(user, transaction_id)
         if tx.transfer_id is not None:
             raise ConflictError("Transfer legs cannot be deleted individually")
+
+        account = await self.accounts.get_by_id_for_update(user.id, tx.account_id)
+        if account is not None:
+            account.balance = account.balance - _signed_delta(tx.type, tx.amount)
+
         await self.repo.delete(tx)
+        await self.session.flush()
 
 
 class TransferService:
@@ -122,13 +137,16 @@ class TransferService:
         self.accounts = AccountRepository(session)
 
     async def create(self, user: User, data: TransferCreate) -> Transfer:
-        from_account = await self.accounts.get_by_id(user.id, data.from_account_id)
+        locked = await self.accounts.lock_two_accounts(
+            user.id, data.from_account_id, data.to_account_id
+        )
+        from_account = locked.get(data.from_account_id)
         if from_account is None:
             raise NotFoundError("Source account not found")
         if from_account.is_archived:
             raise ValidationError("Source account is archived")
 
-        to_account = await self.accounts.get_by_id(user.id, data.to_account_id)
+        to_account = locked.get(data.to_account_id)
         if to_account is None:
             raise NotFoundError("Destination account not found")
         if to_account.is_archived:
@@ -167,6 +185,10 @@ class TransferService:
             transfer_id=transfer.id,
         )
 
+        from_account.balance = from_account.balance - data.amount
+        to_account.balance = to_account.balance + data.amount
+        await self.session.flush()
+
         return transfer
 
     async def get(self, user: User, transfer_id: UUID) -> Transfer:
@@ -180,4 +202,17 @@ class TransferService:
 
     async def delete(self, user: User, transfer_id: UUID) -> None:
         transfer = await self.get(user, transfer_id)
+
+        locked = await self.accounts.lock_two_accounts(
+            user.id, transfer.from_account_id, transfer.to_account_id
+        )
+        from_account = locked.get(transfer.from_account_id)
+        to_account = locked.get(transfer.to_account_id)
+
+        if from_account is not None:
+            from_account.balance = from_account.balance + transfer.amount
+        if to_account is not None:
+            to_account.balance = to_account.balance - transfer.amount
+
         await self.transfers.delete(transfer)
+        await self.session.flush()

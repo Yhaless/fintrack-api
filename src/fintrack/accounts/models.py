@@ -1,7 +1,8 @@
 import uuid
+from decimal import Decimal
 from enum import StrEnum
 
-from sqlalchemy import Boolean, ForeignKey, Index, String, text
+from sqlalchemy import Boolean, ForeignKey, Index, Numeric, String, text
 from sqlalchemy import Enum as SAEnum
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -28,6 +29,9 @@ class Account(Base, UUIDMixin, TimestampMixin):
         SAEnum(AccountType, name="account_type"), nullable=False
     )
     is_archived: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    balance: Mapped[Decimal] = mapped_column(
+        Numeric(14, 2), nullable=False, default=Decimal("0"), server_default="0"
+    )
 
     __table_args__ = (
         Index("ix_accounts_user_id_lower_name", "user_id", text("lower(name)"), unique=True),
